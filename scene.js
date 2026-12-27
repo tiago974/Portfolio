@@ -206,13 +206,19 @@ const aim = { pos: new THREE.Vector3(), look: new THREE.Vector3(), sx: 0, sy: 0,
 let W = 1, H = 1, phone = false, frames = [], shown = '';
 const pointer = { x: 0, y: 0 };
 const isWide = v => v === 'hero' || v === 'end';
+// On a phone the closing words fit between the buttons and the menu, whatever the height of the screen
+function between() {
+  const last = stops.at(-1), low = innerHeight - (last.getBoundingClientRect().bottom - last.querySelector('.actions').getBoundingClientRect().bottom);
+  const top = low + 14, bottom = Math.max(top + 90, document.querySelector('nav').getBoundingClientRect().top - 14);
+  return { size: (bottom - top) / H, middle: (top + bottom) / 2 / H };
+}
 function frame(name) {
   const [p, l, w, h] = views[name], wide = isWide(name);
-  const beside = !phone && name === 'end', free = phone || wide && !beside ? 1 : 1 - Math.min(0.5, 510 / W), freeH = phone ? (wide ? 0.5 : 0.42) : wide && !beside ? 0.62 : 0.8;
+  const beside = !phone && name === 'end', gap = phone && name === 'end' ? between() : null, free = phone || wide && !beside ? 1 : 1 - Math.min(0.5, 510 / W), freeH = gap ? gap.size : phone ? (wide ? 0.5 : 0.42) : wide && !beside ? 0.62 : 0.8;
   const tan = Math.tan(camera.fov * Math.PI / 360), ww = phone && name === 'hero' ? 13 : w;
   const dist = Math.max(ww / (2 * tan * (W / H) * free), h / (2 * tan * freeH));
   const look = new THREE.Vector3(...l), pos = new THREE.Vector3(...p).sub(look).setLength(dist).add(look);
-  return { name, pos, look, sx: phone ? 0 : name === 'hero' ? 0.12 : (1 - free) / 2, sy: phone ? (wide ? 0.2 : -0.22) : beside ? 0.02 : wide ? 0.14 : 0 };
+  return { name, pos, look, sx: phone ? 0 : name === 'hero' ? 0.12 : (1 - free) / 2, sy: gap ? gap.middle - 0.5 : phone ? (wide ? 0.2 : -0.22) : beside ? 0.02 : wide ? 0.14 : 0 };
 }
 function measure() {
   W = innerWidth; H = canvas.clientHeight || innerHeight; phone = W <= 820;
@@ -304,6 +310,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click
 let lastW = 0;
 new ResizeObserver(() => { if (innerWidth !== lastW || !phone) { lastW = innerWidth; measure(); } }).observe(document.documentElement);
 if (still.matches) born = 1;
+addEventListener('resize', () => { if (!phone || innerWidth !== lastW) return; if (canvas.clientHeight !== H) measure(); else Object.assign(frames.at(-1), frame('end')); }); // the browser's own bar came or went
 addEventListener('load', measure);
 measure(); target(); render(1, clock);
 canvas.classList.add('on');
