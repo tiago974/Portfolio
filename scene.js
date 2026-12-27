@@ -296,7 +296,10 @@ canvas.addEventListener('pointermove', e => { if (e.pointerType === 'mouse' && !
 document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
   const el = document.getElementById(a.hash.slice(1));
   if (!el?.matches('.stop:not(.hero,.contact)')) return;
-  e.preventDefault(); history.replaceState(null, '', a.hash); el.scrollIntoView({ block: phone ? 'end' : 'center' });
+  e.preventDefault(); history.replaceState(null, '', a.hash); 
+  const panel = el.querySelector('.panel').getBoundingClientRect(), room = document.querySelector('nav').getBoundingClientRect().top - 68;
+  if (phone && panel.height > room) scrollTo({ top: panel.top + scrollY - 68 }); // a tall panel starts at its title
+  else el.scrollIntoView({ block: phone ? 'end' : 'center' });
 }));
 let lastW = 0;
 new ResizeObserver(() => { if (innerWidth !== lastW || !phone) { lastW = innerWidth; measure(); } }).observe(document.documentElement);
