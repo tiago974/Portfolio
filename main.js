@@ -46,8 +46,17 @@ $('copy').onclick = async () => {
   setTimeout(() => $('copy').textContent = 'Copy email', 2500);
 };
 
+// On phones, one button lists every section
+const every = $('every'), places = $('places');
+places.append(...[...document.querySelectorAll('nav a')].map(a => a.cloneNode(true)));
+const list = open => { places.hidden = !open; every.setAttribute('aria-expanded', open); every.lastChild.textContent = open ? 'Close' : 'All sections'; };
+every.addEventListener('click', () => { list(places.hidden); if (!places.hidden) places.querySelector('[aria-current], a').focus({ preventScroll: true }); });
+places.addEventListener('click', e => { if (e.target.closest('a')) list(false); });
+addEventListener('pointerdown', e => { if (!places.hidden && !e.target.closest('#places, .dock')) list(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !places.hidden) { list(false); every.focus(); } });
+
 // Mark the current section in the menu
-const links = [...document.querySelectorAll('nav a')];
+const links = [...document.querySelectorAll('nav a, #places a')];
 const spy = new IntersectionObserver(es => es.forEach(e => {
   if (e.isIntersecting) links.forEach(a => a.hash === '#' + e.target.id ? a.setAttribute('aria-current', 'true') : a.removeAttribute('aria-current'));
 }), { rootMargin: '-50% 0px -50% 0px' });
@@ -59,7 +68,7 @@ const REST = 170, LEAD = 0.38; // ms of silence, and how far (0 to 1) a scroll m
 let quiet = 0, glide = 0, byHand = false, touching = false, before = scrollY, heading = 1;
 function zones() { // the scroll positions where each section reads well, as [from, to]
   const vh = innerHeight, max = document.documentElement.scrollHeight - vh, phone = innerWidth <= 820;
-  const bar = document.querySelector('header').offsetHeight + 12, menu = document.querySelector('nav').offsetHeight;
+  const bar = document.querySelector('header').offsetHeight + 12, menu = vh - document.querySelector('nav').getBoundingClientRect().top;
   return [...document.querySelectorAll('main > section')].map(s => {
     const r = s.getBoundingClientRect(), top = r.top + scrollY, end = top + r.height - vh;
     let from = top, to = Math.max(top, end);
@@ -92,7 +101,7 @@ const wait = () => { clearTimeout(quiet); quiet = setTimeout(settle, REST); };
 const hand = () => { stopGlide(); byHand = true; wait(); };
 addEventListener('wheel', e => { if (!e.ctrlKey) hand(); }, { passive: true });
 addEventListener('touchstart', () => { touching = true; if (glide) hand(); }, { passive: true });
-addEventListener('touchmove', () => { byHand = true; }, { passive: true });
+addEventListener('touchmove', e => { if (!e.target.closest('nav, .dock, #places')) byHand = true; }, { passive: true });
 for (const type of ['touchend', 'touchcancel']) addEventListener(type, e => { touching = e.touches.length > 0; wait(); }, { passive: true });
 for (const type of ['keydown', 'mousedown']) addEventListener(type, () => { stopGlide(); byHand = false; });
 addEventListener('click', e => { if (e.target.closest('a[href^="#"]')) { stopGlide(); byHand = false; } });
